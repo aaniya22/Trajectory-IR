@@ -44,6 +44,14 @@ $postgresDb = if ($env:POSTGRES_DB) { $env:POSTGRES_DB } else { "trajir" }
 $minioUser = if ($env:MINIO_ROOT_USER) { $env:MINIO_ROOT_USER } else { "minioadmin" }
 $minioPassword = if ($env:MINIO_ROOT_PASSWORD) { $env:MINIO_ROOT_PASSWORD } else { "minioadmin" }
 
+if (-not $env:COMPOSE_PROJECT_NAME) {
+    $hash = [System.Security.Cryptography.MD5]::Create().ComputeHash([System.Text.Encoding]::UTF8.GetBytes($Root))
+    $env:COMPOSE_PROJECT_NAME = "trajir-live-" + [System.BitConverter]::ToString($hash).Replace("-", "").Substring(0, 8).ToLower()
+}
+$pgPort = if ($env:TRAJIR_PG_PORT) { $env:TRAJIR_PG_PORT } else { "5432" }
+$minioPort = if ($env:TRAJIR_MINIO_PORT) { $env:TRAJIR_MINIO_PORT } else { "9000" }
+$temporalPort = if ($env:TRAJIR_TEMPORAL_PORT) { $env:TRAJIR_TEMPORAL_PORT } else { "7233" }
+
 $pythonBin = if ($env:PYTHON) {
     $env:PYTHON
 } elseif ($env:PYTHON_BIN) {
@@ -60,13 +68,13 @@ $encUser = Format-UrlEncoded $postgresUser
 $encPassword = Format-UrlEncoded $postgresPassword
 $encDb = Format-UrlEncoded $postgresDb
 
-$env:TRAJIR_DATABASE_URL = if ($env:TRAJIR_DATABASE_URL) { $env:TRAJIR_DATABASE_URL } else { "postgresql://${encUser}:${encPassword}@127.0.0.1:5432/${encDb}" }
-$env:TRAJIR_S3_ENDPOINT_URL = if ($env:TRAJIR_S3_ENDPOINT_URL) { $env:TRAJIR_S3_ENDPOINT_URL } else { "http://127.0.0.1:9000" }
+$env:TRAJIR_DATABASE_URL = if ($env:TRAJIR_DATABASE_URL) { $env:TRAJIR_DATABASE_URL } else { "postgresql://${encUser}:${encPassword}@127.0.0.1:${pgPort}/${encDb}" }
+$env:TRAJIR_S3_ENDPOINT_URL = if ($env:TRAJIR_S3_ENDPOINT_URL) { $env:TRAJIR_S3_ENDPOINT_URL } else { "http://127.0.0.1:$minioPort" }
 $env:TRAJIR_S3_BUCKET = if ($env:TRAJIR_S3_BUCKET) { $env:TRAJIR_S3_BUCKET } else { "trajir" }
 $env:AWS_ACCESS_KEY_ID = if ($env:AWS_ACCESS_KEY_ID) { $env:AWS_ACCESS_KEY_ID } else { $minioUser }
 $env:AWS_SECRET_ACCESS_KEY = if ($env:AWS_SECRET_ACCESS_KEY) { $env:AWS_SECRET_ACCESS_KEY } else { $minioPassword }
 $env:AWS_DEFAULT_REGION = if ($env:AWS_DEFAULT_REGION) { $env:AWS_DEFAULT_REGION } else { "us-east-1" }
-$env:TEMPORAL_HOSTPORT = if ($env:TEMPORAL_HOSTPORT) { $env:TEMPORAL_HOSTPORT } else { "localhost:7233" }
+$env:TEMPORAL_HOSTPORT = if ($env:TEMPORAL_HOSTPORT) { $env:TEMPORAL_HOSTPORT } else { "localhost:$temporalPort" }
 
 function Test-IsLoopback($target) {
     if (-not $target) { return $false }
@@ -99,7 +107,7 @@ if (-not $SkipUp) {
 
     Write-Host "==> wait minio healthy"
     $ok = $false
-    $minioLiveUrl = "http://127.0.0.1:9000/minio/health/live"
+    $minioLiveUrl = "http://127.0.0.1:$minioPort/minio/health/live"
     for ($i = 1; $i -le 60; $i++) {
         try {
             $r = Invoke-WebRequest -Uri $minioLiveUrl -UseBasicParsing -TimeoutSec 2

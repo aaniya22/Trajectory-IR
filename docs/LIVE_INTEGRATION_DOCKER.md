@@ -19,7 +19,7 @@ smoke automation [#160](https://github.com/Coder-s-OG-s/Trajectory-IR/issues/160
   - On Windows, if the Server section is missing, wait until `wsl -l -v`
     shows `docker-desktop` as **Running**, then re-check `docker version`
 - Go 1.26.0 or newer (the module pins toolchain 1.26.12) and Python 3.11+ with `pip install -e ".[dev,postgres,s3]"`
-- Free host ports: `5432`, `9000`, `9001`, `7233` (7233 only if Temporal is up)
+- Free host ports: `5432`, `9000`, `9001`, `7233` (7233 only if Temporal is up). Override with `TRAJIR_PG_PORT`, `TRAJIR_MINIO_PORT`, `TRAJIR_MINIO_CONSOLE_PORT` and `TRAJIR_TEMPORAL_PORT` to run a second checkout.
 
 ## One command smoke (preferred)
 
@@ -136,7 +136,9 @@ go test -tags=temporal_integration ./trajir/durable/temporal -count=1 -v
 ## Teardown
 
 ```bash
-docker compose -f docker-compose.live.yml down -v
+# The smoke scripts use a per-checkout project name (trajir-live-...).
+# Find it with `docker compose ls`, then pass it with -p.
+docker compose -p <project-name> -f docker-compose.live.yml down -v
 ```
 
 ## Partial stack

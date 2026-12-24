@@ -52,6 +52,8 @@ if [[ -f .env ]]; then
   done < .env
 fi
 
+export COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-trajir-live-$(printf '%s' "$ROOT" | cksum | cut -d' ' -f1)}"
+
 POSTGRES_USER="${POSTGRES_USER:-trajir}"
 POSTGRES_PASSWORD="${POSTGRES_PASSWORD:-trajir}"
 POSTGRES_DB="${POSTGRES_DB:-trajir}"
@@ -60,8 +62,8 @@ MINIO_ROOT_PASSWORD="${MINIO_ROOT_PASSWORD:-minioadmin}"
 
 PYTHON_BIN="${PYTHON:-${PYTHON_BIN:-}}"
 if [[ -z "$PYTHON_BIN" ]]; then
-  if command -v python3 >/dev/null 2>&1; then
-    PYTHON_BIN="python3"
+  if python3 -c '' >/dev/null 2>&1; then
+    PYTHON_BIN="python3"scripts/run_live_matrix.ps1
   elif command -v python >/dev/null 2>&1; then
     PYTHON_BIN="python"
   fi
@@ -94,16 +96,16 @@ if [[ -z "${TRAJIR_DATABASE_URL:-}" ]]; then
   enc_user="$(urlencode "$POSTGRES_USER")"
   enc_pass="$(urlencode "$POSTGRES_PASSWORD")"
   enc_db="$(urlencode "$POSTGRES_DB")"
-  export TRAJIR_DATABASE_URL="postgresql://${enc_user}:${enc_pass}@127.0.0.1:5432/${enc_db}"
+  export TRAJIR_DATABASE_URL="postgresql://${enc_user}:${enc_pass}@127.0.0.1:${TRAJIR_PG_PORT:-5432}/${enc_db}"
 else
   export TRAJIR_DATABASE_URL
 fi
-export TRAJIR_S3_ENDPOINT_URL="${TRAJIR_S3_ENDPOINT_URL:-http://127.0.0.1:9000}"
+export TRAJIR_S3_ENDPOINT_URL="${TRAJIR_S3_ENDPOINT_URL:-http://127.0.0.1:${TRAJIR_MINIO_PORT:-9000}}"
 export TRAJIR_S3_BUCKET="${TRAJIR_S3_BUCKET:-trajir}"
 export AWS_ACCESS_KEY_ID="${AWS_ACCESS_KEY_ID:-$MINIO_ROOT_USER}"
 export AWS_SECRET_ACCESS_KEY="${AWS_SECRET_ACCESS_KEY:-$MINIO_ROOT_PASSWORD}"
 export AWS_DEFAULT_REGION="${AWS_DEFAULT_REGION:-us-east-1}"
-export TEMPORAL_HOSTPORT="${TEMPORAL_HOSTPORT:-localhost:7233}"
+export TEMPORAL_HOSTPORT="${TEMPORAL_HOSTPORT:-localhost:${TRAJIR_TEMPORAL_PORT:-7233}}"
 
 is_loopback() {
   local target="$1"
@@ -142,7 +144,7 @@ if [[ "$SKIP_UP" -eq 0 ]]; then
   done
 
   echo "==> wait minio healthy"
-  minio_live_url="http://127.0.0.1:9000/minio/health/live"
+  minio_live_url="http://127.0.0.1:${TRAJIR_MINIO_PORT:-9000}/minio/health/live"
   for i in $(seq 1 60); do
     if curl -sf "$minio_live_url" >/dev/null; then
       break

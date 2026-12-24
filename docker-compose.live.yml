@@ -21,7 +21,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-trajir}
       POSTGRES_DB: ${POSTGRES_DB:-trajir}
     ports:
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:${TRAJIR_PG_PORT:-5432}:5432"
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "${POSTGRES_USER:-trajir}", "-d", "${POSTGRES_DB:-trajir}"]
       interval: 3s
@@ -48,8 +48,8 @@ services:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
     ports:
-      - "127.0.0.1:9000:9000"
-      - "127.0.0.1:9001:9001"
+      - "127.0.0.1:${TRAJIR_MINIO_PORT:-9000}:9000"
+      - "127.0.0.1:${TRAJIR_MINIO_CONSOLE_PORT:-9001}:9001"
     healthcheck:
       # Official MinIO image ships curl; live endpoint is the supported probe.
       test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
@@ -72,4 +72,4 @@ services:
       DBNAME: ${TEMPORAL_POSTGRES_DB:-temporal}
       VISIBILITY_DBNAME: ${TEMPORAL_POSTGRES_VISIBILITY_DB:-${VISIBILITY_DBNAME:-temporal_visibility}}
     ports:
-      - "127.0.0.1:7233:7233"
+      - "127.0.0.1:${TRAJIR_TEMPORAL_PORT:-7233}:7233"
