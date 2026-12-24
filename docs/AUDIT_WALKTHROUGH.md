@@ -19,12 +19,12 @@ You need Git, Go 1.26.0 or newer and Python 3.11+.
 git clone https://github.com/Coder-s-OG-s/Trajectory-IR.git
 cd Trajectory-IR
 python -m venv .venv
-# Windows: .venv\Scripts\activate    Unix: source .venv/bin/activate
+# Windows PowerShell: .venv\Scripts\activate    Git Bash: source .venv/Scripts/activate    Unix: source .venv/bin/activate
 pip install -e .
 cd go && go build -o ../bin/ ./cmd/trajir && cd ..
 ```
 
-That writes `bin/trajir` (`bin	rajir.exe` on Windows). Use that path below.
+That writes `bin/trajir` (`bin\trajir.exe` on Windows). Use that path below.
 
 ## 2. Record a run
 
